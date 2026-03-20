@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Invoice</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<style>
+body { font-family: Arial; background:#eee; }
+
+.bill {
+  width:800px;
+  margin:auto;
+  background:#fff;
+  padding:20px;
+}
+
+.header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.logo img { width:70px; }
+
+.section {
+  background:#f3d6e4;
+  padding:6px;
+  margin-top:10px;
+  font-weight:bold;
+}
+
+.row {
+  display:flex;
+  gap:15px;
+}
+
+.col-left { width:50%; }
+.col-right { width:35%; text-align:right; }
+
+input, textarea {
+  padding:5px;
+  margin:4px;
+  width:90%;
+}
+
+table {
+  width:100%;
+  border-collapse: collapse;
+  margin-top:10px;
+}
+
+th, td {
+  border:1px solid #ccc;
+  padding:6px;
+  text-align:center;
+}
+
+.total-box {
+  width:280px;
+  margin-left:auto;
+  text-align:right;
+  margin-top:20px;
+}
+
+.final {
+  font-size:18px;
+  font-weight:bold;
+}
+
+.sign {
+  display:flex;
+  justify-content:space-between;
+  margin-top:30px;
+}
+
+button {
+  padding:10px;
+  margin:5px;
+  background:green;
+  color:white;
+  border:none;
+}
+
+/* PRINT */
+@media print {
+  .no-print, button {
+    display:none;
+  }
+
+  input {
+    border:none;
+  }
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="bill" id="invoice">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">
+    <img src="logo.png">
+  </div>
+
+  <div>
+    <h2>Carx Auto Garage</h2>
+    <div>Near Chetak Hotel</div>
+    <div>Mumbai Nagpur Highway</div>
+    <div>Mob: 7028276806</div>
+  </div>
+
+  <div>
+    <b>INVOICE</b><br>
+    Date: <span id="date"></span>
+  </div>
+</div>
+
+<!-- DETAILS -->
+<div class="section">DETAILS</div>
+
+<div class="row">
+
+  <div class="col-left">
+    <b>Customer</b><br>
+    Name: <input id="name"><br>
+    Mobile: <input id="phone"><br>
+    Address: <input id="address">
+  </div>
+
+  <div class="col-right">
+    <b>Vehicle</b><br>
+    Veh No: <input id="veh"><br>
+    Model: <input id="model"><br>
+    KM: <input id="km">
+  </div>
+
+</div>
+
+<!-- ITEMS -->
+<div class="section">Items</div>
+
+<table id="table">
+<tr>
+<th>Sr No</th>
+<th>Item</th>
+<th>Qty</th>
+<th>Rate</th>
+<th>Amount</th>
+<th class="no-print">Action</th>
+</tr>
+
+<tr class="no-print">
+<td>#</td>
+<td><input id="item"></td>
+<td><input id="qty" type="number"></td>
+<td><input id="rate" type="number"></td>
+<td>-</td>
+<td><button onclick="addRow()">Add</button></td>
+</tr>
+
+</table>
+
+<!-- TOTAL -->
+<div class="total-box">
+
+Total: ₹<span id="total">0</span><br><br>
+
+Discount: <input id="discount" type="number" oninput="calcFinal()"><br>
+
+<div class="final">
+Final Total: ₹<span id="final">0</span>
+</div><br>
+
+Paid: <input id="paid" oninput="calcBalance()"><br>
+
+Balance: ₹<span id="balance">0</span>
+
+</div>
+
+<!-- WORDS -->
+<div class="section">Amount in Words</div>
+<div id="words"></div>
+
+<!-- REMARK -->
+<div class="section">Remarks</div>
+<textarea rows="3" style="width:100%"></textarea>
+
+<!-- SIGN -->
+<div class="sign">
+  <div>Customer Signature</div>
+  <div>Authorized Signature</div>
+</div>
+
+<button onclick="downloadPDF()">Download PDF</button>
+<button onclick="sendWhatsApp()">Send WhatsApp</button>
+
+</div>
+
+<script>
+let sr = 1;
+let total = 0;
+let finalTotal = 0;
+let billText = "";
+
+document.getElementById("date").innerText =
+ new Date().toLocaleDateString('en-IN');
+
+function addRow(){
+
+  let item = document.getElementById("item").value;
+  let qty = document.getElementById("qty").value;
+  let rate = document.getElementById("rate").value;
+
+  if(!item || !qty || !rate){
+    alert("Fill all fields");
+    return;
+  }
+
+  let amt = qty * rate;
+  total += amt;
+
+  let table = document.getElementById("table");
+  let row = table.insertRow(-1);
+
+  row.insertCell(0).innerText = sr++;
+  row.insertCell(1).innerText = item;
+  row.insertCell(2).innerText = qty;
+  row.insertCell(3).innerText = rate;
+  row.insertCell(4).innerText = amt;
+  row.insertCell(5).innerText = "";
+
+  billText += item + " = ₹" + amt + "%0A";
+
+  document.getElementById("total").innerText = total;
+
+  calcFinal();
+
+  // clear
+  document.getElementById("item").value = "";
+  document.getElementById("qty").value = "";
+  document.getElementById("rate").value = "";
+}
+
+function calcFinal(){
+  let disc = document.getElementById("discount").value || 0;
+  finalTotal = total - disc;
+
+  document.getElementById("final").innerText = finalTotal;
+  document.getElementById("words").innerText = numberToWords(finalTotal) + " Rupees Only";
+}
+
+function calcBalance(){
+  let paid = document.getElementById("paid").value || 0;
+  document.getElementById("balance").innerText = finalTotal - paid;
+}
+
+function numberToWords(num){
+  if(num == 0) return "Zero";
+  return num;
+}
+
+function downloadPDF(){
+  html2pdf().from(invoice).set({
+    margin:0,
+    filename:'Invoice.pdf',
+    html2canvas:{scale:3},
+    jsPDF:{unit:'mm',format:'a4'}
+  }).save();
+}
+
+function sendWhatsApp(){
+  let phone = document.getElementById("phone").value;
+  let name = document.getElementById("name").value;
+
+  let msg = "Invoice%0ACustomer: " + name + "%0A";
+  msg += billText;
+  msg += "%0AFinal Total: ₹" + finalTotal;
+
+  window.open("https://wa.me/91"+phone+"?text="+msg);
+}
+</script>
+
+</body>
+</html>
